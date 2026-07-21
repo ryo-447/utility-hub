@@ -29,3 +29,7 @@ Rules
 - Keep MVP
 
 - Follow AI 3-Day Rule
+
+---
+
+## 開発ダッシュボード（毎回更新）
