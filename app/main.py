@@ -18,3 +18,6 @@ def index(request: Request):
         name="index.html",
         context={}
     )
+from app.modules.csv_upload import router as csv_upload_router
+
+app.include_router(csv_upload_router)

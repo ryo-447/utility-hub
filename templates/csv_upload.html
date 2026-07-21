@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>CSV Upload - Utility Hub</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <main class="container">
+        <h1>CSV Upload</h1>
+
+        <form action="/csv/upload" method="post" enctype="multipart/form-data">
+            <input type="file" name="file" accept=".csv" required>
+            <button type="submit">アップロード</button>
+        </form>
+
+        {% if message %}
+            <p class="{{ 'success' if success else 'error' }}">
+                {{ message }}
+            </p>
+        {% endif %}
+
+        <p><a href="/">トップページへ戻る</a></p>
+    </main>
+</body>
+</html>
