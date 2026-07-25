@@ -23,8 +23,8 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 PREVIEW_ROWS = 5
 DEDUP_PREFIX = "deduped_"
 COLUMNS_DELETED_PREFIX = "cols_deleted_"
+FILTERED_PREFIX = "filtered_"
 
-# 新しい保存ファイルを作るたびに毎回テンプレートへ渡す共通キー
 EMPTY_CONTEXT = {
     "columns": None,
     "rows": None,
@@ -35,6 +35,9 @@ EMPTY_CONTEXT = {
     "column_delete_message": None,
     "column_delete_error": None,
     "column_delete_filename": None,
+    "filter_message": None,
+    "filter_error": None,
+    "filter_filename": None,
 }
 
 
@@ -154,8 +157,6 @@ async def delete_columns(request: Request):
             name="csv_upload.html",
             context={
                 **EMPTY_CONTEXT,
-                "message": None,
-                "success": None,
                 "column_delete_error": "対象のファイルが見つかりません。もう一度アップロードしてください。",
             },
         )
@@ -169,8 +170,6 @@ async def delete_columns(request: Request):
             name="csv_upload.html",
             context={
                 **EMPTY_CONTEXT,
-                "message": None,
-                "success": None,
                 "column_delete_error": read_error or "CSVの読み込みに失敗しました。",
             },
         )
@@ -216,6 +215,103 @@ async def delete_columns(request: Request):
             "current_filename": result_filename,
             "column_delete_message": f"選択した列（{'、'.join(selected_columns)}）を削除しました。",
             "column_delete_filename": result_filename,
+        },
+    )
+
+
+@router.post("/rows/filter", response_class=HTMLResponse)
+async def filter_rows(request: Request):
+    form = await request.form()
+    filename = form.get("filename")
+    column = form.get("column")
+    operator = form.get("operator")  # "exact" または "contains"
+    value = form.get("value", "")
+
+    if not filename:
+        return templates.TemplateResponse(
+            request=request,
+            name="csv_upload.html",
+            context={
+                **EMPTY_CONTEXT,
+                "filter_error": "対象のファイルが見つかりません。もう一度アップロードしてください。",
+            },
+        )
+
+    save_path = resolve_upload_file(filename)
+    df, read_error = read_csv_full(save_path)
+
+    if df is None:
+        return templates.TemplateResponse(
+            request=request,
+            name="csv_upload.html",
+            context={
+                **EMPTY_CONTEXT,
+                "filter_error": read_error or "CSVの読み込みに失敗しました。",
+            },
+        )
+
+    fallback_context = {
+        "columns": df.columns.tolist(),
+        "rows": df.head(PREVIEW_ROWS).values.tolist(),
+        "current_filename": filename,
+    }
+
+    if not column or column not in df.columns:
+        return templates.TemplateResponse(
+            request=request,
+            name="csv_upload.html",
+            context={
+                **EMPTY_CONTEXT,
+                **fallback_context,
+                "filter_error": "フィルタする列を選択してください。",
+            },
+        )
+
+    if not value:
+        return templates.TemplateResponse(
+            request=request,
+            name="csv_upload.html",
+            context={
+                **EMPTY_CONTEXT,
+                **fallback_context,
+                "filter_error": "条件値を入力してください。",
+            },
+        )
+
+    column_as_str = df[column].astype(str)
+    if operator == "contains":
+        mask = column_as_str.str.contains(value, na=False)
+        operator_label = "を含む"
+    else:
+        mask = column_as_str == value
+        operator_label = "と一致する"
+
+    result_df = df[mask]
+
+    if result_df.empty:
+        return templates.TemplateResponse(
+            request=request,
+            name="csv_upload.html",
+            context={
+                **EMPTY_CONTEXT,
+                **fallback_context,
+                "filter_error": f"「{column}」が「{value}」{operator_label}行は見つかりませんでした。",
+            },
+        )
+
+    result_filename = f"{FILTERED_PREFIX}{filename}"
+    result_df.to_csv(UPLOAD_DIR / result_filename, index=False, encoding="utf-8-sig")
+
+    return templates.TemplateResponse(
+        request=request,
+        name="csv_upload.html",
+        context={
+            **EMPTY_CONTEXT,
+            "columns": result_df.columns.tolist(),
+            "rows": result_df.head(PREVIEW_ROWS).values.tolist(),
+            "current_filename": result_filename,
+            "filter_message": f"「{column}」が「{value}」{operator_label}行を{len(result_df)}件抽出しました。",
+            "filter_filename": result_filename,
         },
     )
 

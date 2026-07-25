@@ -51,6 +51,17 @@
             {% endif %}
         {% endif %}
 
+        {% if filter_error %}
+            <p class="error">{{ filter_error }}</p>
+        {% endif %}
+
+        {% if filter_message %}
+            <p class="success">{{ filter_message }}</p>
+            {% if filter_filename %}
+                <p><a href="/csv/download/{{ filter_filename }}">絞り込んだCSVをダウンロード</a></p>
+            {% endif %}
+        {% endif %}
+
         {% if columns and rows %}
             <h2>プレビュー（先頭{{ rows|length }}行）</h2>
             <table class="preview-table">
@@ -85,6 +96,22 @@
                         {% endfor %}
                     </div>
                     <button type="submit">選択した列を削除</button>
+                </form>
+
+                <h2>行の絞り込み</h2>
+                <form action="/csv/rows/filter" method="post" class="filter-form">
+                    <input type="hidden" name="filename" value="{{ current_filename }}">
+                    <select name="column" required>
+                        {% for col in columns %}
+                            <option value="{{ col }}">{{ col }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="operator">
+                        <option value="exact">と一致する</option>
+                        <option value="contains">を含む</option>
+                    </select>
+                    <input type="text" name="value" placeholder="条件値" required>
+                    <button type="submit">絞り込む</button>
                 </form>
             {% endif %}
         {% endif %}

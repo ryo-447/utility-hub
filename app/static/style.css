@@ -57,6 +57,19 @@ button {
     cursor: pointer;
 }
 
+.filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 12px;
+}
+
+.filter-form select,
+.filter-form input[type="text"] {
+    padding: 6px 8px;
+}
+
 .preview-table {
     width: 100%;
     border-collapse: collapse;
