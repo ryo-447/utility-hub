@@ -1,14 +1,22 @@
-from fastapi import APIRouter, Request, UploadFile, File
+import shutil
+from datetime import datetime
+from pathlib import Path
+
+from fastapi import APIRouter, File, Request, UploadFile
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from pathlib import Path
-from datetime import datetime
-import shutil
 
 router = APIRouter(prefix="/csv", tags=["csv"])
-templates = Jinja2Templates(directory="templates")
 
-UPLOAD_DIR = Path("uploads")
+# app/modules/csv_upload.py から見て app/ ディレクトリ
+APP_DIR = Path(__file__).resolve().parent.parent
+# app/ の一つ上（プロジェクトルート）
+PROJECT_ROOT = APP_DIR.parent
+
+templates = Jinja2Templates(directory=APP_DIR / "templates")
+
+# uploads/ はソースコードではなくデータなのでプロジェクトルート直下に維持
+UPLOAD_DIR = PROJECT_ROOT / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
