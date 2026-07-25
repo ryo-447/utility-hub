@@ -24,6 +24,13 @@ PREVIEW_ROWS = 5
 DEDUP_PREFIX = "deduped_"
 COLUMNS_DELETED_PREFIX = "cols_deleted_"
 FILTERED_PREFIX = "filtered_"
+ENCODED_PREFIX = "encoded_"
+
+# 変換先として許可する文字コード（フォームのvalue → pandasに渡すエンコーディング名）
+ALLOWED_OUTPUT_ENCODINGS = {
+    "utf-8-sig": "UTF-8",
+    "shift_jis": "Shift_JIS",
+}
 
 EMPTY_CONTEXT = {
     "columns": None,
@@ -38,6 +45,9 @@ EMPTY_CONTEXT = {
     "filter_message": None,
     "filter_error": None,
     "filter_filename": None,
+    "encoding_message": None,
+    "encoding_error": None,
+    "encoding_filename": None,
 }
 
 
@@ -312,6 +322,82 @@ async def filter_rows(request: Request):
             "current_filename": result_filename,
             "filter_message": f"「{column}」が「{value}」{operator_label}行を{len(result_df)}件抽出しました。",
             "filter_filename": result_filename,
+        },
+    )
+
+
+@router.post("/encoding/convert", response_class=HTMLResponse)
+async def convert_encoding(request: Request):
+    form = await request.form()
+    filename = form.get("filename")
+    target_encoding = form.get("target_encoding")
+
+    if not filename:
+        return templates.TemplateResponse(
+            request=request,
+            name="csv_upload.html",
+            context={
+                **EMPTY_CONTEXT,
+                "encoding_error": "対象のファイルが見つかりません。もう一度アップロードしてください。",
+            },
+        )
+
+    save_path = resolve_upload_file(filename)
+    df, read_error = read_csv_full(save_path)
+
+    if df is None:
+        return templates.TemplateResponse(
+            request=request,
+            name="csv_upload.html",
+            context={
+                **EMPTY_CONTEXT,
+                "encoding_error": read_error or "CSVの読み込みに失敗しました。",
+            },
+        )
+
+    fallback_context = {
+        "columns": df.columns.tolist(),
+        "rows": df.head(PREVIEW_ROWS).values.tolist(),
+        "current_filename": filename,
+    }
+
+    if target_encoding not in ALLOWED_OUTPUT_ENCODINGS:
+        return templates.TemplateResponse(
+            request=request,
+            name="csv_upload.html",
+            context={
+                **EMPTY_CONTEXT,
+                **fallback_context,
+                "encoding_error": "変換先の文字コードを選択してください。",
+            },
+        )
+
+    encoding_label = ALLOWED_OUTPUT_ENCODINGS[target_encoding]
+
+    try:
+        result_filename = f"{ENCODED_PREFIX}{filename}"
+        df.to_csv(UPLOAD_DIR / result_filename, index=False, encoding=target_encoding)
+    except UnicodeEncodeError:
+        return templates.TemplateResponse(
+            request=request,
+            name="csv_upload.html",
+            context={
+                **EMPTY_CONTEXT,
+                **fallback_context,
+                "encoding_error": (
+                    f"{encoding_label}に変換できない文字が含まれているため変換できませんでした。"
+                ),
+            },
+        )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="csv_upload.html",
+        context={
+            **EMPTY_CONTEXT,
+            **fallback_context,
+            "encoding_message": f"{encoding_label}に変換しました。",
+            "encoding_filename": result_filename,
         },
     )
 

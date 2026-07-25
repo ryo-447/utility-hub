@@ -62,6 +62,17 @@
             {% endif %}
         {% endif %}
 
+        {% if encoding_error %}
+            <p class="error">{{ encoding_error }}</p>
+        {% endif %}
+
+        {% if encoding_message %}
+            <p class="success">{{ encoding_message }}</p>
+            {% if encoding_filename %}
+                <p><a href="/csv/download/{{ encoding_filename }}">変換したCSVをダウンロード</a></p>
+            {% endif %}
+        {% endif %}
+
         {% if columns and rows %}
             <h2>プレビュー（先頭{{ rows|length }}行）</h2>
             <table class="preview-table">
@@ -112,6 +123,16 @@
                     </select>
                     <input type="text" name="value" placeholder="条件値" required>
                     <button type="submit">絞り込む</button>
+                </form>
+
+                <h2>文字コード変換</h2>
+                <form action="/csv/encoding/convert" method="post" class="filter-form">
+                    <input type="hidden" name="filename" value="{{ current_filename }}">
+                    <select name="target_encoding">
+                        <option value="utf-8-sig">UTF-8</option>
+                        <option value="shift_jis">Shift_JIS</option>
+                    </select>
+                    <button type="submit">変換する</button>
                 </form>
             {% endif %}
         {% endif %}
