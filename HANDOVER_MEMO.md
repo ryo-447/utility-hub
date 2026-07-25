@@ -8,7 +8,7 @@ Project：Utility Hub
 
 目的：
 AIを活用して3日以内で作れる便利ツールを量産する。
-まずは月5〜10万円の副収入を目標とし、その後スケールさせる。
+まずは無料公開の状態で月2〜3万円の利益を出せるようにし、その後スケールさせる。
 
 基本方針
 
@@ -18,6 +18,25 @@ AIを活用して3日以内で作れる便利ツールを量産する。
 ・1コミット = 1機能
 ・完成より公開
 ・公開より継続
+
+=========================================
+
+■ 事業戦略（v1.0リリース後に決定）
+
+ターゲット
+・一般のサラリーマン・会社員（社内で広まり、企業導入されることを狙う）
+・エンジニア・開発者向けツール（JSON等）は優先度を下げる
+
+収益モデル
+・まずは無料公開で月2〜3万円の利益を目指す
+・将来的には「個人利用は無料、商用・社内利用は有料ライセンス」の2階建てモデルへ移行想定
+・7-Zipのような広告・寄付収益モデルは個人開発の副業としては再現性が低いと判断し、不採用
+・有料化の訴求軸は機能制限ではなく、セキュリティ・データ管理
+　（オンプレミス対応、アップロードデータの自動削除など）
+
+上記戦略に基づき、次の開発対象をJSON UtilityからPDF Utilityに変更した
+（PDF/Excelは会社員全般が日常的に扱い検索需要も大きい。JSON/Markdownはエンジニア寄りで
+　広告収益・企業導入いずれとも相性が悪いため優先度を下げた）
 
 =========================================
 
@@ -74,81 +93,39 @@ docs/
     PROMPT.md
     ROADMAP.md
 
-uploads/
+uploads/（Git管理外）
 
 tests/
 
-README.md
+README.md（プロジェクトルート直下）
 requirements.txt
 
-※ templates/・static/ は app/ 直下（Commit #4で移動済み）
-※ uploads/ はデータのためプロジェクトルート直下のまま維持
-※ main.py・csv_upload.py のパスは Path(__file__) 基準の絶対パス化済み
+※ PDF Utility着手時は app/modules/pdf_utility.py・app/templates/pdf_utility.html を追加し、
+　main.py に app.include_router(pdf_utility_router) を1行追加する形で拡張する想定
+　（CSV Utility向けに整理済みの構成にそのまま乗せられる）
 
 =========================================
 
-■ 完了済み
+■ 完了済み（CSV Utility v1.0 リリース済み）
 
-Commit #1
-Initial project setup
+Commit #1〜#3：初期セットアップ、トップページ、CSVアップロード（#02）
 
-・Git
-・GitHub
-・FastAPI
-・Python環境
+Commit #4：refactor: move templates/static under app/ for scalability
 
-------------------------
+Commit #5：feat: add csv preview (#03)
 
-Commit #2
-feat: create top page
+Commit #6：feat: remove duplicate rows (#04)
 
-・トップページ
-・HTML
-・CSS
-・FastAPI起動確認
+Commit #7：feat: delete columns (#06)
 
-------------------------
+Commit #8：feat: filter rows (#07)
 
-Commit #3
-feat: add csv upload
+Commit #9：feat: convert encoding (#08)
+　→ CSV Utility 全機能（#02〜#08）完成
 
-・CSV Upload機能（#02）実装
-・ファイル選択フォーム（csv_upload.html）
-・uploadsフォルダへの保存処理（タイムスタンプ付きファイル名で衝突防止）
-・保存成功／エラーメッセージ表示
-・拡張子（.csv）チェック
-
-------------------------
-
-Commit #4
-refactor: move templates/static under app/ for scalability
-
-・templates/・static/ を app/ 直下へ移動（今後の複数ツール追加に備えた構成整理）
-・main.py・csv_upload.py のパスを BASE_DIR（Path(__file__)基準）による絶対パス化に修正
-・uploads/ はプロジェクトルート直下に維持
-・動作確認済み
-
-------------------------
-
-Commit #5
-feat: add csv preview (#03)
-
-・CSV Preview機能（#03）実装
-・アップロード後、先頭5行をテーブル表示
-・pandasでCSV読み込み（UTF-8→Shift_JISフォールバック対応）
-・動作確認済み
-
-------------------------
-
-Commit #6
-feat: remove duplicate rows (#04)
-
-・重複行削除機能（#04）実装
-・全列完全一致を基準に重複判定（利用者視点で安全・直感的な標準動作として採用）
-・重複件数の表示、重複削除後CSVのダウンロード機能（/csv/download/{filename}）を追加
-・CSV読み込みエラー時、原因（列数不一致の行番号など）を具体的に表示するよう改善
-・アップロードページに対応CSV形式の案内文を追加
-・動作確認済み（テスト用CSV：sample_test.csv）
+Commit #10：docs: prepare v1.0 release
+　→ README.md作成、requirements.txt整理、.gitignore確認、起動最終確認
+　→ CSV Utility v1.0 リリース
 
 =========================================
 
@@ -159,25 +136,34 @@ feat: remove duplicate rows (#04)
 　→ 「サーバー側で加工した結果をダウンロードできる」ことに価値がある、という整理のもと
 　　 #06列削除・#07行フィルタそれぞれの中にダウンロード機能を組み込む方針に変更
 
+・機能の仕様に迷った際は「エンジニアや自力で調べられる人は使わない」ことを前提に、
+　誰でも迷わず使える／入力ミスが起きにくいシンプルな設計を優先する方針
+　（例：列削除は列名を手入力させずチェックボックスで選択させる、
+　　フィルタ条件はAND/OR等の複雑な組み合わせに対応しない、など）
+
+・事業戦略として「個人無料・商用有料ライセンス」の2階建てモデルを軸とし、
+　次の開発対象をPDF Utilityに変更（詳細は上記「事業戦略」参照）
+
 =========================================
 
 ■ 次回作業
 
 Project
 
-CSV Utility
+PDF Utility（新規）
 
 Version
 
-v0.1
+v0.1（未着手）
 
 Feature
 
-#06 列の削除（Delete Columns）
+未定（候補：PDF Upload、PDF結合、PDF分割、ページ削除・並び替え、PDF圧縮、
+パスワード設定・解除、PDF⇔画像変換）
 
 Commit
 
-未定（Commit #7予定）
+未定（Commit #11予定）
 
 完了条件
 
@@ -242,11 +228,11 @@ Commit
 ■ 開発ダッシュボード（毎回更新）
 
 Project：Utility Hub
-Version：v0.1
-Current Feature：Remove Duplicate Rows (#04) — 完了
-Last Commit：feat: remove duplicate rows (#04)
+Version：CSV Utility v1.0（リリース済み）／PDF Utility v0.1（新規着手）
+Current Feature：未定（PDF Utility着手前）
+Last Commit：docs: prepare v1.0 release
 Today's Commit：未定
 Estimated Time：未定
-Completion：50%（CSV Utility 全8機能中4機能完了、#05は#06/#07に統合のため実質残り3機能）
+Completion：CSV Utility 100%／PDF Utility 0%（要件定義前）
 
 =========================================

@@ -1,17 +1,48 @@
 # Utility Hub Roadmap
 
+## 全体方針（v1.0リリース後に決定）
+
+- ターゲット：一般のサラリーマン・会社員（社内で広まり、企業導入されることを狙う）
+- 収益モデル：個人利用は無料、商用・社内利用は有料ライセンスへの将来的な移行を想定
+  （無料広告モデルより「個人は無料／企業は有料」が本業と両立しやすく再現性が高いと判断）
+- 有料化の訴求軸：機能制限ではなく、セキュリティ・データ管理（オンプレミス対応、データ自動削除など）
+- 上記方針により、ターゲット層と相性の良いツールを優先する
+
+---
+
 ## CSV Utility
 
-Version：v0.1
+Version：v1.0（リリース済み）
 
 - [x] #01 Top Page
 - [x] #02 CSV Upload
 - [x] #03 CSV Preview
 - [x] #04 Remove Duplicate Rows
 - [ ] #05 Download CSV（単体機能としては実施せず、加工結果のダウンロードとして#06・#07に統合）
-- [ ] #06 Delete Columns
-- [ ] #07 Filter Rows
-- [ ] #08 Encoding Converter
+- [x] #06 Delete Columns
+- [x] #07 Filter Rows
+- [x] #08 Encoding Converter
+
+Release
+
+- [x] v1.0
+
+---
+
+## PDF Utility（次の開発対象・最優先）
+
+Version：v0.1（未着手）
+
+対象ユーザーとの相性：◎（経費精算・契約書・請求書など会社員のほぼ全員が日常的に扱う。検索需要も大きい）
+
+候補機能：
+- [ ] #01 PDF Upload
+- [ ] #02 PDF結合（複数PDFを1つに）
+- [ ] #03 PDF分割（ページ単位で分割）
+- [ ] #04 ページ削除・並び替え
+- [ ] #05 PDF圧縮
+- [ ] #06 パスワード設定・解除
+- [ ] #07 PDF→画像 / 画像→PDF変換
 
 Release
 
@@ -19,24 +50,24 @@ Release
 
 ---
 
-## JSON Utility
+## Excel Utility（PDF Utilityの次点候補）
 
-Not Started
+対象ユーザーとの相性：◎（経理・総務・営業事務など会社員全般が日常的に使う）
 
----
-
-## Excel Utility
-
-Not Started
+Not Started（詳細は未検討）
 
 ---
 
 ## Markdown Utility
 
-Not Started
+対象ユーザーとの相性：△（エンジニア・ライター寄りで、今回のターゲット層とはややズレる）
+
+優先度：低（一旦保留）
 
 ---
 
-## PDF Utility
+## JSON Utility
 
-Not Started
+対象ユーザーとの相性：✕（ほぼエンジニアのみが対象。広告収益・企業導入いずれの戦略とも相性が悪いと判断）
+
+優先度：低（一旦保留）

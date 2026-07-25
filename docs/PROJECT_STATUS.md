@@ -6,27 +6,32 @@ Utility Hub
 
 Current Project
 
-CSV Utility
+PDF Utility（新規着手）
 
 Current Version
 
-v0.1
+v0.1（未着手）
+
+Previous Project
+
+CSV Utility — v1.0 リリース済み
 
 Current Feature
 
-#04 Remove Duplicate Rows — 完了
+未定（次回チャットで決定：PDF Upload または PDF結合から検討）
 
 Current Commit
 
-Commit #6
+Commit #10（docs: prepare v1.0 release）
 
 Next Commit
 
-Commit #7
+Commit #11
 
-Next Feature
+Strategy
 
-#06 Delete Columns（#05は単体実施せず#06/#07に統合済み）
+ターゲット：一般のサラリーマン・会社員／収益モデル：個人無料・商用有料ライセンスへの将来移行／
+有料化の訴求軸：セキュリティ・データ管理
 
 Current Status
 
@@ -34,4 +39,4 @@ Development
 
 Release
 
-Not Released
+CSV Utility: Released（v1.0）／PDF Utility: Not Released
