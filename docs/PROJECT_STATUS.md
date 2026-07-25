@@ -14,15 +14,15 @@ v0.1
 
 Current Feature
 
-#02 CSV Upload — 完了
+#03 CSV Preview — 完了
 
 Current Commit
 
-Commit #3
+Commit #5
 
 Next Commit
 
-Commit #4
+Commit #6
 
 Current Status
 

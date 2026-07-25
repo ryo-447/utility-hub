@@ -3,8 +3,8 @@ from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
-from fastapi import APIRouter, File, Request, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 router = APIRouter(prefix="/csv", tags=["csv"])
@@ -21,21 +21,39 @@ UPLOAD_DIR = PROJECT_ROOT / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 PREVIEW_ROWS = 5
+DEDUP_PREFIX = "deduped_"
 
 
-def read_csv_preview(path: Path):
-    """先頭数行を読み込む。UTF-8で失敗したらShift_JISでリトライ。"""
+def read_csv_full(path: Path):
+    """CSV全体を読み込む。UTF-8で失敗したらShift_JISでリトライ。
+
+    対応形式：1行目がヘッダー、以降すべての行が同じ列数のシンプルな単一テーブルCSV。
+    """
+    last_encoding_error = False
+
     for encoding in ("utf-8-sig", "shift_jis"):
         try:
-            df = pd.read_csv(path, encoding=encoding, nrows=PREVIEW_ROWS)
+            df = pd.read_csv(path, encoding=encoding)
             return df, None
         except UnicodeDecodeError:
+            last_encoding_error = True
             continue
         except pd.errors.EmptyDataError:
             return None, "CSVファイルが空です。"
+        except pd.errors.ParserError as e:
+            # 例: "Error tokenizing data. C error: Expected 2 fields in line 14, saw 24"
+            return None, (
+                "行によって列数が異なるため読み込めませんでした"
+                f"（詳細：{e}）。"
+                "1行目をヘッダーとし、以降すべての行が同じ列数になっている"
+                "シンプルな表形式のCSVをご利用ください。"
+            )
         except Exception:
             return None, "CSVの読み込みに失敗しました。ファイル形式を確認してください。"
-    return None, "文字コードを判定できませんでした（UTF-8 / Shift_JISのみ対応）。"
+
+    if last_encoding_error:
+        return None, "文字コードを判定できませんでした（UTF-8 / Shift_JISのみ対応）。"
+    return None, "CSVの読み込みに失敗しました。ファイル形式を確認してください。"
 
 
 @router.get("/upload", response_class=HTMLResponse)
@@ -49,13 +67,21 @@ async def upload_form(request: Request):
             "columns": None,
             "rows": None,
             "preview_error": None,
+            "duplicate_count": None,
+            "dedup_filename": None,
         },
     )
 
 
 @router.post("/upload", response_class=HTMLResponse)
 async def upload_csv(request: Request, file: UploadFile = File(...)):
-    base_context = {"columns": None, "rows": None, "preview_error": None}
+    base_context = {
+        "columns": None,
+        "rows": None,
+        "preview_error": None,
+        "duplicate_count": None,
+        "dedup_filename": None,
+    }
 
     if not file.filename.lower().endswith(".csv"):
         return templates.TemplateResponse(
@@ -75,10 +101,22 @@ async def upload_csv(request: Request, file: UploadFile = File(...)):
     with save_path.open("wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
 
-    df, preview_error = read_csv_preview(save_path)
+    df, preview_error = read_csv_full(save_path)
 
-    columns = df.columns.tolist() if df is not None else None
-    rows = df.values.tolist() if df is not None else None
+    columns = None
+    rows = None
+    duplicate_count = None
+    dedup_filename = None
+
+    if df is not None:
+        columns = df.columns.tolist()
+        rows = df.head(PREVIEW_ROWS).values.tolist()
+
+        duplicate_count = int(df.duplicated().sum())
+        if duplicate_count > 0:
+            deduped_df = df.drop_duplicates()
+            dedup_filename = f"{DEDUP_PREFIX}{safe_name}"
+            deduped_df.to_csv(UPLOAD_DIR / dedup_filename, index=False, encoding="utf-8-sig")
 
     return templates.TemplateResponse(
         request=request,
@@ -89,5 +127,21 @@ async def upload_csv(request: Request, file: UploadFile = File(...)):
             "columns": columns,
             "rows": rows,
             "preview_error": preview_error,
+            "duplicate_count": duplicate_count,
+            "dedup_filename": dedup_filename,
         },
+    )
+
+
+@router.get("/download/{filename}")
+async def download_csv(filename: str):
+    # パストラバーサル対策：ファイル名のみを許可し、UPLOAD_DIR配下のファイルに限定する
+    candidate = (UPLOAD_DIR / filename).resolve()
+    if candidate.parent != UPLOAD_DIR.resolve() or not candidate.is_file():
+        raise HTTPException(status_code=404, detail="ファイルが見つかりません。")
+
+    return FileResponse(
+        path=candidate,
+        media_type="text/csv",
+        filename=filename,
     )

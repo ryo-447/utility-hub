@@ -5,8 +5,8 @@
 Version：v0.1
 
 - [x] #01 Top Page
-- [ ] #02 CSV Upload
-- [ ] #03 CSV Preview
+- [x] #02 CSV Upload
+- [x] #03 CSV Preview
 - [ ] #04 Remove Duplicate Rows
 - [ ] #05 Download CSV
 - [ ] #06 Delete Columns

@@ -9,6 +9,11 @@
     <main class="container">
         <h1>CSV Upload</h1>
 
+        <p class="hint">
+            対応形式：1行目がヘッダー、2行目以降はすべて同じ列数のシンプルな表形式CSV
+            （Excel／Googleスプレッドシートから書き出したCSVなど）
+        </p>
+
         <form action="/csv/upload" method="post" enctype="multipart/form-data">
             <input type="file" name="file" accept=".csv" required>
             <button type="submit">アップロード</button>
@@ -22,6 +27,17 @@
 
         {% if preview_error %}
             <p class="error">{{ preview_error }}</p>
+        {% endif %}
+
+        {% if duplicate_count is not none %}
+            {% if duplicate_count > 0 %}
+                <p class="error">重複行が{{ duplicate_count }}件見つかりました。</p>
+                {% if dedup_filename %}
+                    <p><a href="/csv/download/{{ dedup_filename }}">重複を削除したCSVをダウンロード</a></p>
+                {% endif %}
+            {% else %}
+                <p class="success">重複行はありませんでした。</p>
+            {% endif %}
         {% endif %}
 
         {% if columns and rows %}

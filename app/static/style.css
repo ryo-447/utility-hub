@@ -31,6 +31,14 @@ button {
     color: #c0392b;
 }
 
+.hint {
+    font-size: 13px;
+    color: #666;
+    background: #f0f0f0;
+    padding: 8px 12px;
+    border-radius: 6px;
+}
+
 .preview-table {
     width: 100%;
     border-collapse: collapse;
