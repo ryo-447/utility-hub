@@ -22,6 +22,20 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 PREVIEW_ROWS = 5
 DEDUP_PREFIX = "deduped_"
+COLUMNS_DELETED_PREFIX = "cols_deleted_"
+
+# 新しい保存ファイルを作るたびに毎回テンプレートへ渡す共通キー
+EMPTY_CONTEXT = {
+    "columns": None,
+    "rows": None,
+    "preview_error": None,
+    "duplicate_count": None,
+    "dedup_filename": None,
+    "current_filename": None,
+    "column_delete_message": None,
+    "column_delete_error": None,
+    "column_delete_filename": None,
+}
 
 
 def read_csv_full(path: Path):
@@ -41,7 +55,6 @@ def read_csv_full(path: Path):
         except pd.errors.EmptyDataError:
             return None, "CSVファイルが空です。"
         except pd.errors.ParserError as e:
-            # 例: "Error tokenizing data. C error: Expected 2 fields in line 14, saw 24"
             return None, (
                 "行によって列数が異なるため読み込めませんでした"
                 f"（詳細：{e}）。"
@@ -56,39 +69,31 @@ def read_csv_full(path: Path):
     return None, "CSVの読み込みに失敗しました。ファイル形式を確認してください。"
 
 
+def resolve_upload_file(filename: str) -> Path:
+    """uploads/配下のファイルのみを許可し、パストラバーサルを防ぐ。"""
+    candidate = (UPLOAD_DIR / filename).resolve()
+    if candidate.parent != UPLOAD_DIR.resolve() or not candidate.is_file():
+        raise HTTPException(status_code=404, detail="ファイルが見つかりません。")
+    return candidate
+
+
 @router.get("/upload", response_class=HTMLResponse)
 async def upload_form(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="csv_upload.html",
-        context={
-            "message": None,
-            "success": None,
-            "columns": None,
-            "rows": None,
-            "preview_error": None,
-            "duplicate_count": None,
-            "dedup_filename": None,
-        },
+        context={**EMPTY_CONTEXT, "message": None, "success": None},
     )
 
 
 @router.post("/upload", response_class=HTMLResponse)
 async def upload_csv(request: Request, file: UploadFile = File(...)):
-    base_context = {
-        "columns": None,
-        "rows": None,
-        "preview_error": None,
-        "duplicate_count": None,
-        "dedup_filename": None,
-    }
-
     if not file.filename.lower().endswith(".csv"):
         return templates.TemplateResponse(
             request=request,
             name="csv_upload.html",
             context={
-                **base_context,
+                **EMPTY_CONTEXT,
                 "message": "CSVファイルを選択してください（.csv拡張子のみ対応）。",
                 "success": False,
             },
@@ -107,10 +112,12 @@ async def upload_csv(request: Request, file: UploadFile = File(...)):
     rows = None
     duplicate_count = None
     dedup_filename = None
+    current_filename = None
 
     if df is not None:
         columns = df.columns.tolist()
         rows = df.head(PREVIEW_ROWS).values.tolist()
+        current_filename = safe_name
 
         duplicate_count = int(df.duplicated().sum())
         if duplicate_count > 0:
@@ -122,6 +129,7 @@ async def upload_csv(request: Request, file: UploadFile = File(...)):
         request=request,
         name="csv_upload.html",
         context={
+            **EMPTY_CONTEXT,
             "message": f"保存に成功しました：{safe_name}",
             "success": True,
             "columns": columns,
@@ -129,17 +137,92 @@ async def upload_csv(request: Request, file: UploadFile = File(...)):
             "preview_error": preview_error,
             "duplicate_count": duplicate_count,
             "dedup_filename": dedup_filename,
+            "current_filename": current_filename,
+        },
+    )
+
+
+@router.post("/columns/delete", response_class=HTMLResponse)
+async def delete_columns(request: Request):
+    form = await request.form()
+    filename = form.get("filename")
+    selected_columns = form.getlist("columns")
+
+    if not filename:
+        return templates.TemplateResponse(
+            request=request,
+            name="csv_upload.html",
+            context={
+                **EMPTY_CONTEXT,
+                "message": None,
+                "success": None,
+                "column_delete_error": "対象のファイルが見つかりません。もう一度アップロードしてください。",
+            },
+        )
+
+    save_path = resolve_upload_file(filename)
+    df, read_error = read_csv_full(save_path)
+
+    if df is None:
+        return templates.TemplateResponse(
+            request=request,
+            name="csv_upload.html",
+            context={
+                **EMPTY_CONTEXT,
+                "message": None,
+                "success": None,
+                "column_delete_error": read_error or "CSVの読み込みに失敗しました。",
+            },
+        )
+
+    if not selected_columns:
+        return templates.TemplateResponse(
+            request=request,
+            name="csv_upload.html",
+            context={
+                **EMPTY_CONTEXT,
+                "columns": df.columns.tolist(),
+                "rows": df.head(PREVIEW_ROWS).values.tolist(),
+                "current_filename": filename,
+                "column_delete_error": "削除する列を選択してください。",
+            },
+        )
+
+    remaining_columns = [c for c in df.columns if c not in selected_columns]
+    if not remaining_columns:
+        return templates.TemplateResponse(
+            request=request,
+            name="csv_upload.html",
+            context={
+                **EMPTY_CONTEXT,
+                "columns": df.columns.tolist(),
+                "rows": df.head(PREVIEW_ROWS).values.tolist(),
+                "current_filename": filename,
+                "column_delete_error": "全ての列を削除することはできません。少なくとも1列は残してください。",
+            },
+        )
+
+    result_df = df.drop(columns=selected_columns)
+    result_filename = f"{COLUMNS_DELETED_PREFIX}{filename}"
+    result_df.to_csv(UPLOAD_DIR / result_filename, index=False, encoding="utf-8-sig")
+
+    return templates.TemplateResponse(
+        request=request,
+        name="csv_upload.html",
+        context={
+            **EMPTY_CONTEXT,
+            "columns": result_df.columns.tolist(),
+            "rows": result_df.head(PREVIEW_ROWS).values.tolist(),
+            "current_filename": result_filename,
+            "column_delete_message": f"選択した列（{'、'.join(selected_columns)}）を削除しました。",
+            "column_delete_filename": result_filename,
         },
     )
 
 
 @router.get("/download/{filename}")
 async def download_csv(filename: str):
-    # パストラバーサル対策：ファイル名のみを許可し、UPLOAD_DIR配下のファイルに限定する
-    candidate = (UPLOAD_DIR / filename).resolve()
-    if candidate.parent != UPLOAD_DIR.resolve() or not candidate.is_file():
-        raise HTTPException(status_code=404, detail="ファイルが見つかりません。")
-
+    candidate = resolve_upload_file(filename)
     return FileResponse(
         path=candidate,
         media_type="text/csv",

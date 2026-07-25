@@ -81,9 +81,9 @@ tests/
 README.md
 requirements.txt
 
-※ Commit #4にて templates/・static/ を app/ 直下へ移動済み（旧構成ではプロジェクトルート直下だった）
-※ uploads/ はデータ（ユーザーアップロードファイル）のため、app/ には含めずプロジェクトルート直下のまま維持
-※ main.py・csv_upload.py のテンプレート／静的ファイルパスは Path(__file__) 基準の絶対パス化済み（実行時カレントディレクトリに依存しない）
+※ templates/・static/ は app/ 直下（Commit #4で移動済み）
+※ uploads/ はデータのためプロジェクトルート直下のまま維持
+※ main.py・csv_upload.py のパスは Path(__file__) 基準の絶対パス化済み
 
 =========================================
 
@@ -126,7 +126,7 @@ refactor: move templates/static under app/ for scalability
 ・templates/・static/ を app/ 直下へ移動（今後の複数ツール追加に備えた構成整理）
 ・main.py・csv_upload.py のパスを BASE_DIR（Path(__file__)基準）による絶対パス化に修正
 ・uploads/ はプロジェクトルート直下に維持
-・動作確認済み（トップページ／アップロード／静的ファイル／uploads保存）
+・動作確認済み
 
 ------------------------
 
@@ -134,10 +134,30 @@ Commit #5
 feat: add csv preview (#03)
 
 ・CSV Preview機能（#03）実装
-・アップロード成功後、先頭5行をテーブル表示
+・アップロード後、先頭5行をテーブル表示
 ・pandasでCSV読み込み（UTF-8→Shift_JISフォールバック対応）
-・空ファイル／読み込みエラー時のエラーメッセージ表示
 ・動作確認済み
+
+------------------------
+
+Commit #6
+feat: remove duplicate rows (#04)
+
+・重複行削除機能（#04）実装
+・全列完全一致を基準に重複判定（利用者視点で安全・直感的な標準動作として採用）
+・重複件数の表示、重複削除後CSVのダウンロード機能（/csv/download/{filename}）を追加
+・CSV読み込みエラー時、原因（列数不一致の行番号など）を具体的に表示するよう改善
+・アップロードページに対応CSV形式の案内文を追加
+・動作確認済み（テスト用CSV：sample_test.csv）
+
+=========================================
+
+■ 方針決定事項
+
+・#05 CSV Download（単体でのダウンロード機能）は実施しないことに決定
+　→ 加工なしのダウンロードはブラウザ標準機能で代替可能なため価値が低いと判断
+　→ 「サーバー側で加工した結果をダウンロードできる」ことに価値がある、という整理のもと
+　　 #06列削除・#07行フィルタそれぞれの中にダウンロード機能を組み込む方針に変更
 
 =========================================
 
@@ -153,16 +173,11 @@ v0.1
 
 Feature
 
-#04 重複行の削除（候補）
-
-候補：
-・重複行の削除（Remove Duplicate Rows）
-・CSVダウンロード（#05）
-・列の削除（#06）
+#06 列の削除（Delete Columns）
 
 Commit
 
-未定（Commit #6予定）
+未定（Commit #7予定）
 
 完了条件
 
@@ -228,10 +243,10 @@ Commit
 
 Project：Utility Hub
 Version：v0.1
-Current Feature：CSV Preview (#03) — 完了
-Last Commit：feat: add csv preview (#03)
+Current Feature：Remove Duplicate Rows (#04) — 完了
+Last Commit：feat: remove duplicate rows (#04)
 Today's Commit：未定
 Estimated Time：未定
-Completion：37.5%（CSV Utility 全8機能中3機能完了）
+Completion：50%（CSV Utility 全8機能中4機能完了、#05は#06/#07に統合のため実質残り3機能）
 
 =========================================

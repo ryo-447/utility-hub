@@ -40,6 +40,17 @@
             {% endif %}
         {% endif %}
 
+        {% if column_delete_error %}
+            <p class="error">{{ column_delete_error }}</p>
+        {% endif %}
+
+        {% if column_delete_message %}
+            <p class="success">{{ column_delete_message }}</p>
+            {% if column_delete_filename %}
+                <p><a href="/csv/download/{{ column_delete_filename }}">列を削除したCSVをダウンロード</a></p>
+            {% endif %}
+        {% endif %}
+
         {% if columns and rows %}
             <h2>プレビュー（先頭{{ rows|length }}行）</h2>
             <table class="preview-table">
@@ -60,6 +71,22 @@
                     {% endfor %}
                 </tbody>
             </table>
+
+            {% if current_filename %}
+                <h2>列の削除</h2>
+                <form action="/csv/columns/delete" method="post">
+                    <input type="hidden" name="filename" value="{{ current_filename }}">
+                    <div class="column-checkboxes">
+                        {% for col in columns %}
+                            <label class="column-checkbox">
+                                <input type="checkbox" name="columns" value="{{ col }}">
+                                {{ col }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                    <button type="submit">選択した列を削除</button>
+                </form>
+            {% endif %}
         {% endif %}
 
         <p><a href="/">トップページへ戻る</a></p>
