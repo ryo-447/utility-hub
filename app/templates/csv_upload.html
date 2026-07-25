@@ -20,6 +20,32 @@
             </p>
         {% endif %}
 
+        {% if preview_error %}
+            <p class="error">{{ preview_error }}</p>
+        {% endif %}
+
+        {% if columns and rows %}
+            <h2>プレビュー（先頭{{ rows|length }}行）</h2>
+            <table class="preview-table">
+                <thead>
+                    <tr>
+                        {% for col in columns %}
+                            <th>{{ col }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            {% for cell in row %}
+                                <td>{{ cell }}</td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
         <p><a href="/">トップページへ戻る</a></p>
     </main>
 </body>
