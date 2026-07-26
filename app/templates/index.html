@@ -1,33 +1,27 @@
 <!DOCTYPE html>
 <html lang="ja">
-
 <head>
     <meta charset="UTF-8">
-    <title>CSV Utility</title>
-
+    <title>Utility Hub</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
-
 <body>
+    <main class="container hub-container">
+        <h1>Utility Hub</h1>
+        <p class="hint">日々の業務を少し楽にする、シンプルなWebツール集です。</p>
 
-<div class="container">
+        <div class="tool-cards">
+            <a href="/csv/upload" class="tool-card">
+                <h2>CSV Utility</h2>
+                <p>CSVのプレビュー・重複削除・列の削除・行の絞り込み・文字コード変換ができます。</p>
+            </a>
 
-    <h1>CSV Utility</h1>
-
-    <p>CSVファイルをアップロードしてください。</p>
-
-    <form>
-
-        <input type="file" accept=".csv">
-
-        <button type="submit">
-            アップロード
-        </button>
-
-    </form>
-
-</div>
-
+            <div class="tool-card tool-card-disabled">
+                <h2>PDF Utility</h2>
+                <p>PDFの結合・分割などの機能を準備中です。</p>
+                <span class="badge">近日公開</span>
+            </div>
+        </div>
+    </main>
 </body>
-
 </html>

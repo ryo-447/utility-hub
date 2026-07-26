@@ -87,3 +87,55 @@ button {
 .preview-table th {
     background: #f0f0f0;
 }
+
+.hub-container {
+    width: 700px;
+}
+
+.tool-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.tool-card {
+    display: block;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    text-decoration: none;
+    color: inherit;
+    background: #fafafa;
+    transition: box-shadow 0.15s ease;
+}
+
+.tool-card:hover {
+    box-shadow: 0 0 10px rgba(0,0,0,.08);
+}
+
+.tool-card h2 {
+    margin: 0 0 6px 0;
+    font-size: 18px;
+}
+
+.tool-card p {
+    margin: 0;
+    font-size: 14px;
+    color: #555;
+}
+
+.tool-card-disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.badge {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 12px;
+    background: #e0e0e0;
+    color: #555;
+    padding: 3px 8px;
+    border-radius: 4px;
+}

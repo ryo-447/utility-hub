@@ -9,7 +9,7 @@ from app.modules.csv_upload import router as csv_upload_router
 # app/ ディレクトリを基準にする（実行時のカレントディレクトリに依存しない）
 BASE_DIR = Path(__file__).resolve().parent
 
-app = FastAPI(title="CSV Utility")
+app = FastAPI(title="Utility Hub")
 
 # 静的ファイル（app/static）
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
